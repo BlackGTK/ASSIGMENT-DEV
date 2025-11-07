@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Invoice Builder</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      margin: 20px;
+    }
+    input, button {
+      margin: 5px;
+      padding: 6px;
+    }
+    button {
+      cursor: pointer;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+    th, td {
+      border: 1px solid #ccc;
+      padding: 8px;
+      text-align: center;
+    }
+    #summary {
+      margin-top: 20px;
+    }
+    @media (max-width: 600px) {
+      input, button {
+        width: 100%;
+        margin: 5px 0;
+      }
+      table {
+        font-size: 14px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <h1>Invoice Builder</h1>
+
+  <div id="customer-info">
+    <input type="text" id="customerName" placeholder="Customer Name">
+    <input type="text" id="invoiceDate" placeholder="Date (YYYY-MM-DD)">
+  </div>
+
+  <div id="item-entry">
+    <input type="text" id="itemName" placeholder="Item Name">
+    <input type="number" id="itemQty" placeholder="Quantity">
+    <input type="number" id="itemPrice" placeholder="Price">
+    <button onclick="addItem()">Add Item</button>
+  </div>
+
+  <table id="invoiceTable">
+    <thead>
+      <tr>
+        <th>Item</th>
+        <th>Qty</th>
+        <th>Price</th>
+        <th>Subtotal</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+
+  <div id="summary">
+    <label>Discount (%): <input type="number" id="discount" value="0"></label>
+    <br>
+    <button onclick="calculateTotal()">Calculate Total</button>
+    <button onclick="saveInvoice()">💾 Save Invoice</button>
+    <button onclick="window.print()">🖨️ Print Invoice</button>
+    <p id="totalDisplay"></p>
+  </div>
+
+  <script>
+    const items = [];
+
+    function addItem() {
+      const name = document.getElementById('itemName').value;
+      const qty = parseInt(document.getElementById('itemQty').value);
+      const price = parseFloat(document.getElementById('itemPrice').value);
+
+      if (name && qty > 0 && price > 0) {
+        items.push({ name, qty, price });
+        updateTable();
+        clearItemFields();
+      }
+    }
+
+    function updateTable() {
+      const tbody = document.querySelector('#invoiceTable tbody');
+      tbody.innerHTML = '';
+
+      items.forEach(item => {
+        const subtotal = item.qty * item.price;
+        const row = `<tr>
+          <td>${item.name}</td>
+          <td>${item.qty}</td>
+          <td>$${item.price.toFixed(2)}</td>
+          <td>$${subtotal.toFixed(2)}</td>
+        </tr>`;
+        tbody.innerHTML += row;
+      });
+    }
+
+    function calculateTotal() {
+      const discountRate = parseFloat(document.getElementById('discount').value) || 0;
+      const subtotal = items.reduce((sum, item) => sum + item.qty * item.price, 0);
+      const discount = subtotal * (discountRate / 100);
+      const total = subtotal - discount;
+
+      const customer = document.getElementById('customerName').value || 'Unknown';
+      const date = document.getElementById('invoiceDate').value || 'No Date';
+
+      document.getElementById('totalDisplay').innerHTML = `
+        <strong>Customer:</strong> ${customer}<br>
+        <strong>Date:</strong> ${date}<br>
+        <strong>Subtotal:</strong> $${subtotal.toFixed(2)}<br>
+        <strong>Discount:</strong> $${discount.toFixed(2)}<br>
+        <strong>Total:</strong> $${total.toFixed(2)}
+      `;
+    }
+
+    function clearItemFields() {
+      document.getElementById('itemName').value = '';
+      document.getElementById('itemQty').value = '';
+      document.getElementById('itemPrice').value = '';
+    }
+
+    function saveInvoice() {
+      const invoiceData = {
+        customer: document.getElementById('customerName').value,
+        date: document.getElementById('invoiceDate').value,
+        items,
+        discount: document.getElementById('discount').value
+      };
+      localStorage.setItem('invoiceData', JSON.stringify(invoiceData));
+      alert("Invoice saved!");
+    }
+
+    function loadInvoice() {
+      const saved = localStorage.getItem('invoiceData');
+      if (saved) {
+        const data = JSON.parse(saved);
+        document.getElementById('customerName').value = data.customer;
+        document.getElementById('invoiceDate').value = data.date;
+        document.getElementById('discount').value = data.discount;
+        items.push(...data.items);
+        updateTable();
+      }
+    }
+
+    window.onload = loadInvoice;
+  </script>
+</body>
+</html>
